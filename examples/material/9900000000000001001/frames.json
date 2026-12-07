@@ -1,0 +1,17 @@
+[
+  {
+    "id": "f-0001",
+    "seconds": 0,
+    "path": "frames/f-0001.jpg"
+  },
+  {
+    "id": "f-0002",
+    "seconds": 4,
+    "path": "frames/f-0002.jpg"
+  },
+  {
+    "id": "f-0003",
+    "seconds": 8,
+    "path": "frames/f-0003.jpg"
+  }
+]

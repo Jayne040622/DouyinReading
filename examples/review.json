@@ -1,0 +1,52 @@
+{
+  "coverage": "full_source_reviewed",
+  "source_hash": "55d21e820682e1124d0ea22573ab27144f986896c39f7df757560c7967a0f553",
+  "media_sha256": "f1d46463deae681a70f2204350eeb7c669fd80e83e949efab382ac91525c5882",
+  "transcript_review": "reviewed",
+  "visual_review": "full_video_reviewed",
+  "title": "用时间戳回到视频证据",
+  "summary": "跟着三次画面变化，试试从章节和字幕跳回原片。",
+  "sections": [
+    {
+      "title": "记录起点",
+      "text": "左侧第一根柱子出现。",
+      "start_seconds": 0
+    },
+    {
+      "title": "定位变化",
+      "text": "在第 4 秒跳到第二根柱子出现的位置。",
+      "start_seconds": 4
+    },
+    {
+      "title": "保留证据",
+      "text": "在第 8 秒可以看到完整的三根柱子。",
+      "start_seconds": 8
+    }
+  ],
+  "claims": [
+    {
+      "text": "第 4 秒，中间出现第二根柱子。",
+      "evidence": {
+        "segment_ids": [
+          2
+        ],
+        "frame_ids": [
+          "f-0002"
+        ]
+      }
+    },
+    {
+      "text": "第 8 秒，画面里可以看到三根柱子。",
+      "evidence": {
+        "segment_ids": [
+          3
+        ],
+        "frame_ids": [
+          "f-0003"
+        ]
+      }
+    }
+  ],
+  "body_markdown": "先在视频中找到画面发生变化的时刻，再为对应章节标注时间。导出的压缩包会同时保留字幕、画面和带时间点的笔记。",
+  "cards": []
+}

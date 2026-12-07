@@ -1,0 +1,59 @@
+[
+  {
+    "id": "9900000000000001001",
+    "kind": "video",
+    "decision": "candidate",
+    "reason": "项目自制演示素材",
+    "title": "用时间戳回到视频证据",
+    "caption": "12 秒原创动画，演示三个可回查的章节。",
+    "author": "DouyinReading",
+    "material": {
+      "duration_seconds": 12,
+      "checksums": {
+        "media/video.mp4": "f1d46463deae681a70f2204350eeb7c669fd80e83e949efab382ac91525c5882",
+        "transcript.srt": "aa750d50326edf0a6d11bd716810043de426ec52ffcc57c571d20e740265211a",
+        "frames.json": "9b4f0716ece16ad80b926de0d8c62f9e73ad95d9716691bce02640337a22c055",
+        "frames/f-0001.jpg": "c5ee6627d94e5d03bb3027784b637e8c5b8666be3037f43f3e30702677fdfbf6",
+        "frames/f-0002.jpg": "1d5f2a822442bbd4c3a4b46c8aa53c08845b69c005b77c1742b60e8f1fe02c01",
+        "frames/f-0003.jpg": "7b5835f8a16f50182a9e5c9441d719606c6116d7007a9e775da4f80b231d98d3"
+      }
+    },
+    "draft": {
+      "title": "用时间戳回到视频证据",
+      "summary": "跟着三次画面变化，试试从章节和字幕跳回原片。",
+      "sections": [
+        {
+          "title": "记录起点",
+          "text": "左侧第一根柱子出现。",
+          "start_seconds": 0
+        },
+        {
+          "title": "定位变化",
+          "text": "在第 4 秒跳到第二根柱子出现的位置。",
+          "start_seconds": 4
+        },
+        {
+          "title": "保留证据",
+          "text": "在第 8 秒可以看到完整的三根柱子。",
+          "start_seconds": 8
+        }
+      ],
+      "body_markdown": "先在视频中找到画面发生变化的时刻，再为对应章节标注时间。导出的压缩包会同时保留字幕、画面和带时间点的笔记。"
+    }
+  },
+  {
+    "id": "9900000000000001002",
+    "kind": "article",
+    "decision": "candidate",
+    "reason": "项目自制演示素材",
+    "title": "整理视频时，先写下想回答的问题",
+    "caption": "一页适合放进 Obsidian 的复看笔记。",
+    "author": "DouyinReading",
+    "material": {
+      "duration_seconds": null,
+      "checksums": {
+        "original.txt": "50d0b335dee30c5eae337d9ec900dbae782f35d82850a48f72326aeb4957f954"
+      }
+    }
+  }
+]
