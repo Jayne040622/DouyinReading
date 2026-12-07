@@ -9,8 +9,9 @@ from pydantic import ValidationError
 from .articles import prepare_review, save_review
 from .backfill import apply_backfill
 from .classify import classify_unassigned, import_assignments
-from .errors import StageError
 from .config import Settings, VIDEO_ID
+from .douyin import download_douyin
+from .errors import StageError
 from .push import local_day, send_daily
 from .store import exclusive_job, initialize
 
@@ -20,6 +21,13 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     backfill = sub.add_parser("import", help="import checked local media and notes from a manifest")
     backfill.add_argument("manifest", type=Path)
+    download = sub.add_parser("download-douyin", help="download a Douyin video and import it for review")
+    download.add_argument("url", help="the canonical https://www.douyin.com/video/ID URL")
+    download.add_argument("--browser-profile", type=Path, help="optional dedicated Chromium profile")
+    download.add_argument("--download-only", action="store_true", help="save and verify the original MP4 only")
+    subtitles = download.add_mutually_exclusive_group()
+    subtitles.add_argument("--srt", type=Path, help="use this local SRT instead of running Whisper")
+    subtitles.add_argument("--model", default="base", help="cached faster-whisper model or local model directory")
     sub.add_parser("classify", help="classify readable articles without an existing classification")
     classify_import = sub.add_parser("classify-import", help="preview or apply a private classification manifest")
     classify_import.add_argument("manifest", type=Path)
@@ -45,6 +53,12 @@ def main() -> int:
                     result = apply_backfill(settings, args.manifest)
                     result["classification"] = classify_unassigned(settings)
                     failed = bool(result["failures"] or result["classification"]["failures"])
+                elif args.command == "download-douyin":
+                    result = download_douyin(settings, args.url, profile=args.browser_profile, model=args.model,
+                                             srt_path=args.srt, download_only=args.download_only)
+                    if not args.download_only:
+                        result["classification"] = classify_unassigned(settings, video_id=result["id"])
+                    failed = bool(result.get("classification", {}).get("failures"))
                 elif args.command == "classify":
                     result = classify_unassigned(settings)
                     failed = bool(result["failures"])

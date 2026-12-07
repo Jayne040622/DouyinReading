@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+DOUYIN_ORIGIN = "https://www.douyin.com"
 VIDEO_ID = re.compile(r"[0-9]{10,25}")
 
 

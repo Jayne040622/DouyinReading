@@ -2,7 +2,7 @@
 
 在手机上精读你有权保存的视频和文章。章节、观点、字幕和关键画面可以跳回原片，读完可把 Markdown 和证据一起导入 Obsidian。
 
-这是一个单用户的自部署阅读库。首版从本地文件导入，演示内容由项目自制，无需抖音账号、模型服务或外部 API。抖音收藏同步和下载属于单独的平台接入。
+这是一个单用户的自部署阅读库。它支持本地文件导入，也可按单条链接下载抖音视频。演示内容由项目自制，无需抖音账号、模型服务或外部 API。
 
 ## 在本机试用
 
@@ -30,6 +30,10 @@ python -m uvicorn reading.site:create_app --factory --host 127.0.0.1 --port 8000
 python -m reading.obsidian_import --vault /path/to/vault /path/to/export.zip
 ```
 
+## 下载一条抖音视频
+
+安装 Node.js 20+ 和 Chromium 后，传入作品页的完整 URL。命令可仅保存经过核验的原片，也可用本地 Whisper 生成字幕、抽帧并加入阅读库。查看 [抖音下载与转录](docs/douyin-download.md) 的安装和使用方式。
+
 ## 使用自己的内容
 
 把 MP4、SRT、图片或原文整理成 [本地导入清单](docs/local-import.md)，切换 `DR_DATA_DIR` 到新的目录，再运行 `python -m reading import /path/to/manifest.json`。`examples/` 提供完整样本。分类、标签和已读状态在阅读页维护。
@@ -54,6 +58,6 @@ npx playwright-core install chromium --only-shell
 npm test
 ```
 
-Node.js 只用于浏览器测试，运行阅读站无需前端构建。应用以 FastAPI、SQLite 和浏览器原生 JavaScript 实现。
+Node.js 用于抖音下载和浏览器测试。运行阅读站无需前端构建。应用以 FastAPI、SQLite 和浏览器原生 JavaScript 实现。
 
 项目源码、应用图标和原创演示素材采用 [MIT](LICENSE)。依赖使用各自的许可证，见 [第三方说明](NOTICE.md)。

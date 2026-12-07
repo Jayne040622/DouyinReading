@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS favorites (
     error_stage TEXT,
     error TEXT,
     article TEXT,
-    read_at TEXT
+    read_at TEXT,
+    platform TEXT NOT NULL DEFAULT 'local'
 );
 CREATE TABLE IF NOT EXISTS removed_articles (
     id TEXT PRIMARY KEY,
@@ -99,6 +100,9 @@ def initialize(settings: Settings):
     with connect(settings) as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(SCHEMA)
+        db.execute("BEGIN IMMEDIATE")
+        if not any(column["name"] == "platform" for column in db.execute("PRAGMA table_info(favorites)")):
+            db.execute("ALTER TABLE favorites ADD COLUMN platform TEXT NOT NULL DEFAULT 'local'")
 
 
 @contextmanager

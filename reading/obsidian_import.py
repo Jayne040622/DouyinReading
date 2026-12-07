@@ -22,7 +22,7 @@ import requests
 
 from .articles import sha256
 from .errors import StageError
-from .config import VIDEO_ID
+from .config import DOUYIN_ORIGIN, VIDEO_ID
 from .media import IMAGE as POST_IMAGE, image_matches, transcript
 
 RECEIPT = "reading-import.json"
@@ -82,10 +82,10 @@ def load_package(stream, *, video_id=None, status=None) -> Package:
     kind = source.get("kind", "video")
     source_url = source["url"]
     local_source = source["platform"] == "local" and source_url is None
-    legacy_source = source["platform"] == "douyin" and source_url == f"https://www.douyin.com/{kind}/{actual_id}"
+    douyin_source = source["platform"] == "douyin" and source_url == f"{DOUYIN_ORIGIN}/{kind}/{actual_id}"
     actual_status = evidence["status"]
     require(isinstance(actual_id, str) and VIDEO_ID.fullmatch(actual_id)
-            and kind in {"video", "note", "article"} and (local_source or legacy_source)
+            and kind in {"video", "note", "article"} and (local_source or douyin_source)
             and (video_id is None or video_id == actual_id), "archive_source_mismatch")
     require(actual_status in {"needs_review", "reviewed"} and (status is None or status == actual_status), "archive_status_mismatch")
     source_hash = evidence["source_hash"]

@@ -17,7 +17,7 @@ from .config import Settings, VIDEO_ID
 from .media import IMAGE, atomic_write, image_matches, probe, transcript
 from .store import connect
 
-FILE = re.compile(r"transcript\.srt|original\.txt|frames\.json|media/video\.mp4|frames/f-[0-9]{4}\.jpg|images/" + IMAGE.pattern)
+FILE = re.compile(r"transcript\.srt|original\.txt|frames\.json|media/(?:video\.mp4|page-evidence\.json)|frames/f-[0-9]{4}\.jpg|images/" + IMAGE.pattern)
 
 
 class Materials(BaseModel):
@@ -26,10 +26,23 @@ class Materials(BaseModel):
     checksums: dict[str, Digest] = Field(min_length=1, max_length=56)
 
 
+class LowResolution(BaseModel):
+    status: Literal["verified_low_resolution"]
+    reason: Literal["all_declared_merged_specs_below_720"]
+    width: int = Field(gt=0, le=8192, strict=True)
+    height: int = Field(gt=0, le=8192, strict=True)
+
+
+class PageEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quality: LowResolution
+
+
 class Work(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(pattern=f"^{VIDEO_ID.pattern}$")
     kind: Literal["video", "note", "article"]
+    platform: Literal["local", "douyin"] = "local"
     decision: Literal["candidate", "excluded", "needs_review"]
     reason: Text
     title: str | None = None
@@ -57,7 +70,9 @@ def stage_material(settings: Settings, item: Work, root: Path):
         if any(name == "original.txt" or name.startswith("images/") for name in paths):
             raise StageError("backfill_unexpected_original_post")
         segments, frames = material(root)
-        if not segments or any(cue["end"] > duration + .25 for cue in segments):
+        has_video_evidence = bool(frames) and "media/video.mp4" in paths
+        if ((not segments and not has_video_evidence)
+                or any(cue["end"] > duration + .25 for cue in segments)):
             raise StageError("backfill_transcript_or_frames_invalid")
         names = set()
         for frame in frames:
@@ -69,6 +84,10 @@ def stage_material(settings: Settings, item: Work, root: Path):
             names.add(name)
         if names != {name for name in paths if name.startswith("frames/")}:
             raise StageError("backfill_transcript_or_frames_invalid")
+        if "media/page-evidence.json" in paths:
+            if item.platform != "douyin" or "media/video.mp4" not in paths:
+                raise StageError("backfill_unexpected_page_evidence")
+            PageEvidence.model_validate_json(paths["media/page-evidence.json"].read_bytes())
         if "media/video.mp4" in paths:
             media_duration, _ = probe(paths["media/video.mp4"], math.ceil(duration + .25))
             if not math.isclose(media_duration, duration, abs_tol=.25):
@@ -110,15 +129,19 @@ def apply_backfill(settings: Settings, manifest: Path) -> dict:
     failures = []
     for item in items:
         with connect(settings) as db:
-            db.execute("INSERT INTO favorites (id, generation, title, description, author, has_detail) "
-                       "SELECT ?, 0, ?, ?, ?, 1 WHERE NOT EXISTS (SELECT 1 FROM removed_articles WHERE id = ?) "
-                       "ON CONFLICT(id) DO NOTHING", (item.id, item.title, item.caption, item.author, item.id))
+            db.execute("INSERT INTO favorites (id, generation, title, description, author, has_detail, platform) "
+                       "SELECT ?, 0, ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM removed_articles WHERE id = ?) "
+                       "ON CONFLICT(id) DO NOTHING", (item.id, item.title, item.caption, item.author, item.platform, item.id))
             row = db.execute(
-                """SELECT f.stage, b.material_hash, b.kind FROM active_favorites f
+                """SELECT f.stage, f.platform, b.material_hash, b.kind FROM active_favorites f
                 LEFT JOIN backfill_items b ON b.id = f.id WHERE f.id = ?""", (item.id,),
             ).fetchone()
             if not row:
                 counts["removed"] += 1
+                continue
+            if row["platform"] != item.platform or (row["kind"] and row["kind"] != item.kind):
+                field = "platform" if row["platform"] != item.platform else "kind"
+                failures.append({"id": item.id, "stage": "reuse", "error": f"backfill_work_{field}_changed"})
                 continue
             db.execute(
                 """
@@ -138,8 +161,6 @@ def apply_backfill(settings: Settings, manifest: Path) -> dict:
         try:
             ready = row["stage"] == "material_ready"
             material_hash = row["material_hash"]
-            if row["kind"] and row["kind"] != item.kind:
-                raise StageError("backfill_work_kind_changed")
             if item.material:
                 requested_hash = hashlib.sha256(json.dumps(item.material.model_dump(), sort_keys=True).encode()).hexdigest()
                 if material_hash and requested_hash != material_hash:

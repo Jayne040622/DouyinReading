@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from .errors import StageError
-from .config import Settings
+from .config import DOUYIN_ORIGIN, Settings
 from .media import FRAME_ID, IMAGE, transcript
 from .store import connect, now
 
@@ -198,8 +198,10 @@ def save_review(settings: Settings, video_id: str, document: bytes):
 
 def source(row) -> dict:
     kind = (row["kind"] if "kind" in row.keys() else None) or "video"
+    platform = row["platform"]
+    url = f'{DOUYIN_ORIGIN}/{kind}/{row["id"]}' if platform == "douyin" else None
     return {
-        "id": row["id"], "platform": "local", "url": None,
+        "id": row["id"], "platform": platform, "url": url,
         "author": row["author"], "description": row["description"], "title": row["title"], "kind": kind,
     }
 
@@ -293,6 +295,7 @@ def export_article(settings: Settings, row, *, review_packet: bool = False) -> b
     status = "reviewed" if review else "needs_review"
     title = article_title(row, editorial)
     source_info = source(row)
+    source_url = source_info["url"]
     scope = "project:douyin-reading"
     page_evidence = job / "media/page-evidence.json"
     quality = json.loads(page_evidence.read_bytes()).get("quality") if page_evidence.is_file() else None
@@ -320,8 +323,10 @@ def export_article(settings: Settings, row, *, review_packet: bool = False) -> b
         "---", f"id: douyin-{video_id}", "kind: source", f"scope: {scope}",
         f'source_id: "{video_id}"',
         f'note_kind: {"reading_review" if review else "original_post" if "original.txt" in hashes else "timestamped_transcript"}',
-        f"status: {status}", "source_url: null", f"source_hash: {source_hash}", "---",
-        "", f"# {title}", "", '[字幕文件](transcript.srt)' if segments else "", "",
+        f"status: {status}", f'source_url: {source_url or "null"}', f"source_hash: {source_hash}", "---",
+        "", f"# {title}", "",
+        *([f"[抖音原作]({source_url})", ""] if source_url else []),
+        *(["[字幕文件](transcript.srt)", ""] if segments else []),
     ]
     if quality and quality["status"] == "verified_low_resolution":
         lines += [f'本次页面提供的合并 MP4 规格均低于 720p，已保留 {quality["width"]} × {quality["height"]} 原片。', ""]
